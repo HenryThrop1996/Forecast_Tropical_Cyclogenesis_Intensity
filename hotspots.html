@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tropical cyclone formation hotspots</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>body{font-family:system-ui,sans-serif;margin:0;color:#0b0b0b;background:#fcfcfb}header{padding:12px 18px}h1{font-size:18px;margin:0 0 4px}
+p{margin:2px 0;color:#52514e;font-size:13px}#map{height:56vh}table{border-collapse:collapse;font-size:13px;margin:10px 18px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 10px;border-bottom:1px solid #e1e0d9;text-align:right}th:first-child,td:first-child{text-align:left}.legend{background:#fcfcfb;padding:6px 8px;font-size:12px;line-height:1.5}
+.sw{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:5px;vertical-align:-1px}</style></head><body>
+<header><h1>Open-ocean disturbances and their chance of becoming a tropical cyclone</h1>
+<p>ERA5 analysis time 2026-08-31 12:00 UTC · 5 disturbances · locked five-basin specification (fitted 2005–2015). Marker colour: probability of reaching
+34 kt within about 48 h. Peak wind and Cat 3+ columns are shown for completeness; see the test report for how little skill they carry.</p></header>
+<div id="map"></div><table id="tab"></table>
+<script>
+const data = [{"basin": "East Pacific", "lat": 17.0, "lon": -124.0, "genesis_48": 1.0, "genesis_72": 1.0, "cat3_48": 0.049, "peak_wind_48": 38.003, "sst_rel": 0.415, "rhmid": 64.973, "shear_deep": 3.773, "zeta850_in": 13.826}, {"basin": "East Pacific", "lat": 12.25, "lon": -145.0, "genesis_48": 0.999, "genesis_72": 0.983, "cat3_48": 0.156, "peak_wind_48": 66.738, "sst_rel": 1.374, "rhmid": 72.735, "shear_deep": 7.915, "zeta850_in": 9.073}, {"basin": "East Pacific", "lat": 13.25, "lon": -106.75, "genesis_48": 0.996, "genesis_72": 0.99, "cat3_48": 0.23, "peak_wind_48": 77.283, "sst_rel": 2.279, "rhmid": 87.556, "shear_deep": 8.018, "zeta850_in": 7.788}, {"basin": "West Pacific", "lat": 11.5, "lon": 151.5, "genesis_48": 0.281, "genesis_72": 0.742, "cat3_48": 0.657, "peak_wind_48": 107.045, "sst_rel": 2.009, "rhmid": 85.075, "shear_deep": 16.813, "zeta850_in": 4.671}, {"basin": "South Indian", "lat": -5.25, "lon": 72.0, "genesis_48": 0.003, "genesis_72": 0.012, "cat3_48": 0.244, "peak_wind_48": 73.301, "sst_rel": 0.963, "rhmid": 54.13, "shear_deep": 11.554, "zeta850_in": 4.529}];
+const col = p => p >= 0.8 ? '#0d366b' : p >= 0.6 ? '#1c5cab' : p >= 0.4 ? '#3987e5' : p >= 0.2 ? '#86b6ef' : '#cde2fb';
+const map = L.map('map', {worldCopyJump: true}).setView([8, -150], 2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap contributors', maxZoom: 7}).addTo(map);
+const pct = x => (100 * x).toFixed(0) + '%';
+data.forEach(d => L.circleMarker([d.lat, d.lon], {radius: 6 + 10 * d.genesis_48, color: '#fcfcfb', weight: 2, fillColor: col(d.genesis_48), fillOpacity: 0.95})
+  .bindPopup(`<b>${d.basin}</b> ${d.lat.toFixed(1)}°, ${d.lon.toFixed(1)}°<br>Genesis within 48 h: ${pct(d.genesis_48)}<br>within 72 h: ${pct(d.genesis_72)}
+  <br>Cat 3+ if it forms: ${pct(d.cat3_48)}<br>Expected peak wind: ${d.peak_wind_48.toFixed(0)} kt`).addTo(map));
+const lg = L.control({position: 'bottomleft'});
+lg.onAdd = () => { const e = L.DomUtil.create('div', 'legend'); e.innerHTML = '<b>Genesis within 48 h</b><br>' +
+  [[0.8, '≥ 80%'], [0.6, '60–80%'], [0.4, '40–60%'], [0.2, '20–40%'], [0, '< 20%']].map(([p, t]) => `<span class="sw" style="background:${col(p)}"></span>${t}`).join('<br>'); return e; };
+lg.addTo(map);
+const cols = [['basin', 'Basin'], ['lat', 'Lat'], ['lon', 'Lon'], ['genesis_48', 'Genesis 48 h'], ['genesis_72', 'Genesis 72 h'], ['cat3_48', 'Cat 3+ if formed'],
+  ['peak_wind_48', 'Expected peak (kt)'], ['sst_rel', 'Relative SST (K)'], ['rhmid', 'RH 700–500 (%)'], ['shear_deep', 'Shear (m/s)'], ['zeta850_in', 'Vorticity (1e-5/s)']];
+const fmt = (k, v) => k === 'basin' ? v : k.startsWith('genesis') || k.startsWith('cat3') ? pct(v) : v.toFixed(1);
+document.getElementById('tab').innerHTML = '<tr>' + cols.map(c => `<th>${c[1]}</th>`).join('') + '</tr>' +
+  data.map(d => '<tr>' + cols.map(c => `<td>${fmt(c[0], d[c[0]])}</td>`).join('') + '</tr>').join('');
+</script></body></html>
